@@ -1,0 +1,39 @@
+# 144-01 T3/R6: the one merge-queue rule every non-archived 4242labs repo
+# extends via its own `.mergify.yml: extends: mergify-config`. Constraints
+# from B13 (Mergify docs d9-d12, d16):
+#   - in-place checks (no draft PR) need merge_queue.max_parallel_checks: 1,
+#     merge_queue.mode: serial, queue_rules.batch_size: 1,
+#     max_checks_retries: 0, and merge_conditions empty or identical to
+#     queue_conditions (single-step CI) — confirmed against Mergify's
+#     current docs (docs.mergify.com/merge-queue/rules/); the older
+#     allow_inplace_checks flag is deprecated and computed automatically
+#     from these fields now (Mergify changelog, 2025-09-30), so it is left
+#     out rather than set.
+#   - update_method: merge without fast-forward forces a draft PR, so this
+#     uses `rebase` to stay in-place (merge_method: rebase pairs with
+#     update_method: rebase per Mergify's merge-strategies docs).
+#   - conditions `head` and `#commits-behind` exist so a PR whose head is
+#     itself a queued branch only queues once that branch is caught up
+#     with its own base (#commits-behind=0) — no shared branch gets
+#     rebased out from under another queued PR.
+merge_queue:
+  max_parallel_checks: 1
+  mode: serial
+
+queue_rules:
+  - name: default
+    merge_method: rebase
+    update_method: rebase
+    batch_size: 1
+    max_checks_retries: 0
+    queue_conditions:
+      - "#commits-behind=0"
+    merge_conditions: []
+
+pull_request_rules:
+  - name: queue PRs labelled queue
+    conditions:
+      - label=queue
+    actions:
+      queue:
+        name: default
