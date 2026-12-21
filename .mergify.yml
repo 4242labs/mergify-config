@@ -18,7 +18,6 @@
 #     rebased out from under another queued PR.
 merge_queue:
   max_parallel_checks: 1
-  mode: serial
 
 queue_rules:
   - name: default
